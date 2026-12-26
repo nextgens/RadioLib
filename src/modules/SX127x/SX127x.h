@@ -1204,8 +1204,8 @@ class SX127x: public PhysicalLayer {
     int8_t getTempRaw();
 
     /*!
-      \brief Get one truly random byte from RSSI noise.
-      \returns TRNG byte.
+      \brief Collect one byte from RSSI noise.
+      \returns Low bits of eight RSSI samples.
     */
     uint8_t randomByte() override;
 

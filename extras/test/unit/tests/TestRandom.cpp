@@ -237,4 +237,19 @@ BOOST_FIXTURE_TEST_CASE(Si443x_Rssi, RssiFixture) {
   BOOST_TEST(regs[0x07] == RADIOLIB_SI443X_XTAL_ON);
 }
 
+BOOST_FIXTURE_TEST_CASE(SX127x_Rssi, RssiFixture) {
+  SX1276 radio(&mod);
+  regs[0x01] = RADIOLIB_SX127X_LORA;
+  emulateRssi(0x2C);
+  BOOST_TEST(radio.randomByte() == 0x96);
+  checkSpacing(1000);
+  BOOST_TEST(regs[0x01] == (RADIOLIB_SX127X_LORA | RADIOLIB_SX127X_STANDBY));
+
+  regs[0x01] = RADIOLIB_SX127X_FSK_OOK;
+  emulateRssi(0x11);
+  BOOST_TEST(radio.randomByte() == 0x96);
+  checkSpacing(1000);
+  BOOST_TEST(regs[0x01] == RADIOLIB_SX127X_STANDBY);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
