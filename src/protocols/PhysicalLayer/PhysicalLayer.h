@@ -930,14 +930,14 @@ class PhysicalLayer {
     virtual int16_t scanChannel(const ChannelScanConfig_t &config);
 
     /*!
-      \brief Get truly random number in range 0 - max.
+      \brief Get a random number in [0, max). Returns zero for non-positive max.
       \param max The maximum value of the random number (non-inclusive).
       \returns Random number.
     */
     int32_t random(int32_t max);
 
     /*!
-      \brief Get truly random number in range min - max.
+      \brief Get a random number in [min, max). Returns min if min >= max.
       \param min The minimum value of the random number (inclusive).
       \param max The maximum value of the random number (non-inclusive).
       \returns Random number.
@@ -945,8 +945,8 @@ class PhysicalLayer {
     int32_t random(int32_t min, int32_t max);
 
     /*!
-      \brief Get one truly random byte from RSSI noise. Must be implemented in module class.
-      \returns TRNG byte.
+      \brief Get a byte from the radio RNG or RSSI noise, depending on the module.
+      \returns Random byte, or zero if unsupported.
     */
     virtual uint8_t randomByte();
 

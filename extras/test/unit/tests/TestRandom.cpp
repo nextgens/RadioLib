@@ -3,6 +3,19 @@
 #include "TestHal.hpp"
 
 namespace {
+class ByteSource : public PhysicalLayer {
+  public:
+    std::vector<uint8_t> bytes;
+    size_t pos = 0;
+
+    uint8_t randomByte() override {
+      BOOST_REQUIRE(pos < bytes.size());
+      return(bytes[pos++]);
+    }
+
+    Module* getMod() override { return(nullptr); }
+};
+
 class RandomHal : public TestHal {
   public:
     std::vector<std::vector<uint8_t>> transfers;
@@ -140,6 +153,21 @@ BOOST_FIXTURE_TEST_CASE(LR_GetRandomNumber, RandomFixture) {
   BOOST_TEST(lr20.randomByte() == 4);
   lr20.reset();
   BOOST_TEST(lr20.randomByte() == 5);
+}
+
+BOOST_AUTO_TEST_CASE(PhysicalLayer_Bounds) {
+  ByteSource radio;
+  BOOST_TEST(radio.random(0) == 0);
+  BOOST_TEST(radio.random(-1) == 0);
+  BOOST_TEST(radio.random(5, 5) == 5);
+  BOOST_TEST(radio.random(5, -1) == 5);
+
+  radio.bytes = { 0x80, 0, 0, 0,  0, 0, 0, 0,  0xFF, 0xFF, 0xFF, 0xFE,  0x80, 0, 0, 0 };
+  BOOST_TEST(radio.random(INT32_MAX) == 1);
+  BOOST_TEST(radio.random(INT32_MIN, INT32_MAX) == INT32_MIN);
+  BOOST_TEST(radio.random(INT32_MIN, INT32_MAX) == INT32_MAX - 1);
+  BOOST_TEST(radio.random(INT32_MIN, INT32_MAX) == 0);
+  BOOST_TEST(radio.pos == radio.bytes.size());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
