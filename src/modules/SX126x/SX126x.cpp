@@ -176,6 +176,8 @@ int16_t SX126x::setLrFhssConfig(uint8_t bw, uint8_t cr, bool narrowGrid, uint8_t
 }
 
 int16_t SX126x::reset(bool verify) {
+  this->randomIndex = sizeof(this->randomBytes);
+
   // run the reset sequence
   this->mod->hal->pinMode(this->mod->getRst(), this->mod->hal->GpioModeOutput);
   this->mod->hal->digitalWrite(this->mod->getRst(), this->mod->hal->GpioLevelLow);
@@ -839,6 +841,10 @@ int16_t SX126x::clearIrqFlags(uint32_t irq) {
 }
 
 uint8_t SX126x::randomByte() {
+  if(this->randomIndex < sizeof(this->randomBytes)) {
+    return(this->randomBytes[this->randomIndex++]);
+  }
+
   // save both analog registers before enabling the RNG (see Semtech sx126x_get_random_numbers)
   uint8_t lna = 0, mixer = 0;
   if((readRegister(RADIOLIB_SX126X_REG_ANA_LNA, &lna, 1) != RADIOLIB_ERR_NONE) ||
@@ -851,16 +857,11 @@ uint8_t SX126x::randomByte() {
   int16_t state = writeRegister(RADIOLIB_SX126X_REG_ANA_LNA, &rngLna, 1);
   state |= writeRegister(RADIOLIB_SX126X_REG_ANA_MIXER, &rngMixer, 1);
 
-  uint8_t randByte = 0;
   if(state == RADIOLIB_ERR_NONE) {
     state = setRx(RADIOLIB_SX126X_RX_TIMEOUT_INF);
     if(state == RADIOLIB_ERR_NONE) {
-      this->mod->hal->delay(10);
-      for(uint8_t i = 0; i < 8; i++) {
-        uint8_t val = 0;
-        state |= readRegister(RADIOLIB_SX126X_REG_RANDOM_NUMBER_0, &val, 1);
-        randByte |= ((val & 0x01) << i);
-      }
+      // read all four consecutive RNG registers in a single transaction
+      state = readRegister(RADIOLIB_SX126X_REG_RANDOM_NUMBER_0, this->randomBytes, sizeof(this->randomBytes));
     }
     state |= standby();
   }
@@ -868,7 +869,12 @@ uint8_t SX126x::randomByte() {
   // restore the original settings even if entering Rx or reading the RNG failed
   state |= writeRegister(RADIOLIB_SX126X_REG_ANA_LNA, &lna, 1);
   state |= writeRegister(RADIOLIB_SX126X_REG_ANA_MIXER, &mixer, 1);
-  return((state == RADIOLIB_ERR_NONE) ? randByte : 0);
+  if(state != RADIOLIB_ERR_NONE) {
+    return(0);
+  }
+
+  this->randomIndex = 1;
+  return(this->randomBytes[0]);
 }
 
 int16_t SX126x::getModem(ModemType_t* modem) {
