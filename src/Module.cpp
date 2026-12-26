@@ -211,7 +211,9 @@ void Module::SPItransfer(uint16_t cmd, uint32_t reg, const uint8_t* dataOut, uin
 
   // copy the data
   if(cmd == spiConfig.cmds[RADIOLIB_MODULE_SPI_COMMAND_WRITE]) {
-    memcpy(buffOutPtr, dataOut, numBytes);
+    if(numBytes) {
+      memcpy(buffOutPtr, dataOut, numBytes);
+    }
   } else {
     memset(buffOutPtr, this->spiConfig.cmds[RADIOLIB_MODULE_SPI_COMMAND_NOP], numBytes);
   }
@@ -360,7 +362,9 @@ int16_t Module::SPItransferStream(const uint8_t* cmd, uint8_t cmdLen, bool write
 
   // copy the data
   if(write) {
-    memcpy(buffOutPtr, dataOut, numBytes);
+    if(numBytes) {
+      memcpy(buffOutPtr, dataOut, numBytes);
+    }
   } else {
     memset(buffOutPtr, this->spiConfig.cmds[RADIOLIB_MODULE_SPI_COMMAND_NOP], numBytes + (this->spiConfig.widths[RADIOLIB_MODULE_SPI_WIDTH_STATUS] / 8));
   }

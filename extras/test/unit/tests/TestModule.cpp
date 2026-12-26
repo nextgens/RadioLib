@@ -280,4 +280,11 @@ BOOST_FIXTURE_TEST_SUITE(suite_Module, ModuleFixture)
     BOOST_TEST(hal->spiLogMemcmp(spiTxn, sizeof(spiTxn)) == 0);
   }
 
+  BOOST_AUTO_TEST_CASE(Module_CommandWithoutPayload) {
+    mod->spiConfig.widths[RADIOLIB_MODULE_SPI_WIDTH_CMD] = Module::BITS_16;
+    const uint8_t expected[] = { 0x01, 0x20 };
+    BOOST_TEST(mod->SPIwriteStream(0x0120, nullptr, 0) == RADIOLIB_ERR_NONE);
+    BOOST_TEST(hal->spiLogMemcmp(expected, sizeof(expected)) == 0);
+  }
+
 BOOST_AUTO_TEST_SUITE_END()
