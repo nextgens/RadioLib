@@ -22,13 +22,14 @@ class ByteSource : public PhysicalLayer {
 class RandomHal : public TestHal {
   public:
     std::vector<std::vector<uint8_t>> transfers;
+    int16_t transferStatus = RADIOLIB_ERR_NONE;
     std::function<void(const uint8_t*, size_t, uint8_t*)> reply;
 
     int16_t spiTransfer(uint8_t* out, size_t len, uint8_t* in) override {
       transfers.emplace_back(out, out + len);
       memset(in, 0x22, len);
       reply(out, len, in);
-      return(RADIOLIB_ERR_NONE);
+      return(transferStatus);
     }
 
     unsigned long elapsedUs = 0;
@@ -281,6 +282,19 @@ BOOST_FIXTURE_TEST_CASE(RF69_Rssi, RssiFixture) {
   BOOST_TEST(radio.randomByte() == 0);
   BOOST_TEST(readings.empty());
   BOOST_TEST(regs[0x01] == RADIOLIB_RF69_STANDBY);
+}
+
+BOOST_FIXTURE_TEST_CASE(LR_TransferError, RandomFixture) {
+  LR1110 radio(&mod);
+  bool fail = true;
+  hal.reply = [&](const uint8_t*, size_t len, uint8_t* in) {
+    in[0] = RADIOLIB_LRXXXX_STAT_1_CMD_OK;
+    hal.transferStatus = (fail && len > 2) ? RADIOLIB_ERR_UNKNOWN : RADIOLIB_ERR_NONE;
+  };
+  BOOST_TEST(radio.randomByte() == 0);
+  fail = false;
+  BOOST_TEST(radio.randomByte() == 0x22);
+  BOOST_TEST(hal.transfers.size() == 4U);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
