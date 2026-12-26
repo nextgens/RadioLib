@@ -5,7 +5,7 @@ project(radiolib-unittest)
 #set(CMAKE_BUILD_TYPE Debug)
 
 # add RadioLib sources
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../RadioLib" "${CMAKE_CURRENT_BINARY_DIR}/RadioLib")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../.." "${CMAKE_CURRENT_BINARY_DIR}/RadioLib")
 
 # add test sources
 file(GLOB_RECURSE TEST_SOURCES
