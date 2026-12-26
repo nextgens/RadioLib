@@ -934,8 +934,8 @@ class CC1101: public PhysicalLayer {
     int16_t setEncoding(uint8_t encoding) override;
 
     /*!
-      \brief Get one truly random byte from RSSI noise.
-      \returns TRNG byte.
+      \brief Collect one byte from RSSI noise.
+      \returns Low bits of eight RSSI samples.
     */
     uint8_t randomByte() override;
 

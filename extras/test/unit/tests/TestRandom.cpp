@@ -1,4 +1,7 @@
 #include <boost/test/unit_test.hpp>
+#include <algorithm>
+#include <functional>
+#include <vector>
 
 #include "TestHal.hpp"
 
@@ -28,8 +31,9 @@ class RandomHal : public TestHal {
       return(RADIOLIB_ERR_NONE);
     }
 
-    void delay(unsigned long) override { }
-    void delayMicroseconds(unsigned long) override { }
+    unsigned long elapsedUs = 0;
+    void delay(unsigned long ms) override { elapsedUs += ms * 1000; }
+    void delayMicroseconds(unsigned long us) override { elapsedUs += us; }
 };
 
 struct RandomFixture {
@@ -40,6 +44,35 @@ struct RandomFixture {
   RandomFixture() {
     hal.connectRadio(&hardware);
     mod.init();
+  }
+};
+
+struct RssiFixture : RandomFixture {
+  std::vector<unsigned long> readings;
+  uint8_t regs[128] = {};
+
+  void emulateRssi(uint8_t addr) {
+    hal.reply = [this, addr](const uint8_t* out, size_t len, uint8_t* in) {
+      if(len == 2) {
+        if(out[0] == addr) {
+          BOOST_REQUIRE_LT(readings.size(), 8U);
+          in[1] = 0xFE | ((0x96 >> readings.size()) & 1);
+          readings.push_back(hal.elapsedUs);
+        } else if(out[0] & 0x80) {
+          regs[out[0] & 0x7F] = out[1];
+        } else {
+          in[1] = regs[out[0]];
+        }
+      }
+    };
+  }
+
+  void checkSpacing(unsigned long intervalUs) {
+    BOOST_REQUIRE_EQUAL(readings.size(), 8U);
+    for(size_t i = 1; i < readings.size(); i++) {
+      BOOST_TEST(readings[i] - readings[i - 1] >= intervalUs);
+    }
+    readings.clear();
   }
 };
 
@@ -181,6 +214,16 @@ BOOST_AUTO_TEST_CASE(PhysicalLayer_Rejection) {
   radio.pos = 0;
   BOOST_TEST(radio.random(-10, 0) == -10);
   BOOST_TEST(radio.pos == radio.bytes.size());
+}
+
+BOOST_FIXTURE_TEST_CASE(CC1101_Rssi, RssiFixture) {
+  CC1101 radio(&mod);
+  mod.spiConfig.cmds[RADIOLIB_MODULE_SPI_COMMAND_READ] = 0x80;
+  mod.spiConfig.cmds[RADIOLIB_MODULE_SPI_COMMAND_WRITE] = 0x00;
+  emulateRssi(0xF4);
+  BOOST_TEST(radio.randomByte() == 0x96);
+  checkSpacing(552);
+  BOOST_TEST(hal.transfers.back()[0] == RADIOLIB_CC1101_CMD_IDLE);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

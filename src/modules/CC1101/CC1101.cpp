@@ -967,6 +967,10 @@ uint8_t CC1101::randomByte() {
   // read RSSI value 8 times, always keep just the least significant bit
   uint8_t randByte = 0x00;
   for(uint8_t i = 0; i < 8; i++) {
+    // allow a fresh RSSI update even at 58 kHz bandwidth and 64 samples (datasheet section 17.3)
+    if(i > 0) {
+      this->mod->hal->delayMicroseconds(600);
+    }
     randByte |= ((SPIreadRegister(RADIOLIB_CC1101_REG_RSSI) & 0x01) << i);
   }
 
