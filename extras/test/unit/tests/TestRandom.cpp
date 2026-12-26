@@ -310,4 +310,21 @@ BOOST_FIXTURE_TEST_CASE(SX126x_TransferError, SxFixture) {
   BOOST_TEST(radio.randomByte() == 2);
 }
 
+BOOST_FIXTURE_TEST_CASE(LoRaWAN_RestoreSeed, SxFixture) {
+  static uint8_t saved[RADIOLIB_LORAWAN_SESSION_BUF_SIZE];
+  const uint8_t key[16] = {};
+  LoRaWANNode node(&radio, &EU868);
+  node.setCallbackStoreSession([](uint8_t* buf, size_t len) { memcpy(saved, buf, len); });
+  BOOST_REQUIRE_EQUAL(node.beginABP(1, nullptr, nullptr, key, key), RADIOLIB_ERR_NONE);
+  BOOST_REQUIRE_EQUAL(node.activateABP(), RADIOLIB_LORAWAN_NEW_SESSION);
+  BOOST_TEST(samples == 1U);
+
+  LoRaWANNode restored(&radio, &EU868);
+  restored.setCallbackRestoreSession([](uint8_t* buf, size_t len) { memcpy(buf, saved, len); });
+  BOOST_REQUIRE_EQUAL(restored.beginABP(1, nullptr, nullptr, key, key), RADIOLIB_ERR_NONE);
+  BOOST_REQUIRE_EQUAL(restored.loadBuffers(), RADIOLIB_ERR_NONE);
+  BOOST_REQUIRE_EQUAL(restored.activateABP(), RADIOLIB_LORAWAN_SESSION_RESTORED);
+  BOOST_TEST(samples == 2U);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

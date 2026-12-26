@@ -411,7 +411,7 @@ void LoRaWANNode::clearSession() {
 }
 
 void LoRaWANNode::createSession() {  
-  // set a seed for the pseudo-rng using a truly random value from radio noise
+  // seed channel selection and backoff from the radio
   srand(this->phyLayer->random(INT32_MAX));
 
   // setup default channels
@@ -588,6 +588,9 @@ int16_t LoRaWANNode::loadSessionBuffer() {
   if(buff[RADIOLIB_LORAWAN_SESSION_BAND] != this->band->bandNum) {
     return(RADIOLIB_ERR_SESSION_DISCARDED);
   }
+
+  // restored sessions skip createSession(), including its seed for channel selection and backoff
+  srand(this->phyLayer->random(INT32_MAX));
 
   // copy the whole buffer over
   memcpy(this->bufferSession, buff, RADIOLIB_LORAWAN_SESSION_BUF_SIZE);
