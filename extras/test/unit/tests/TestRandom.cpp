@@ -297,4 +297,17 @@ BOOST_FIXTURE_TEST_CASE(LR_TransferError, RandomFixture) {
   BOOST_TEST(hal.transfers.size() == 4U);
 }
 
+BOOST_FIXTURE_TEST_CASE(SX126x_TransferError, SxFixture) {
+  auto handleRegister = hal.reply;
+  hal.reply = [&](const uint8_t* out, size_t len, uint8_t* in) {
+    handleRegister(out, len, in);
+    hal.transferStatus = (out[0] == 0x1D && len == 8) ? RADIOLIB_ERR_UNKNOWN : RADIOLIB_ERR_NONE;
+  };
+  BOOST_TEST(radio.randomByte() == 0);
+  BOOST_TEST(lna == 0x55);
+  BOOST_TEST(mixer == 0xA5);
+  hal.reply = handleRegister;
+  BOOST_TEST(radio.randomByte() == 2);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
