@@ -521,15 +521,21 @@ int16_t Si443x::setDataShaping(uint8_t sh) {
 }
 
 uint8_t Si443x::randomByte() {
+  if(!this->bitRate) {
+    return(0);
+  }
+
   // set mode to Rx
   this->mod->SPIwriteRegister(RADIOLIB_SI443X_REG_OP_FUNC_CONTROL_1, RADIOLIB_SI443X_RX_ON | RADIOLIB_SI443X_XTAL_ON);
 
   // wait a bit for the RSSI reading to stabilise
   this->mod->hal->delay(10);
 
-  // read RSSI value 8 times, always keep just the least significant bit
+  // RSSI updates every four bit periods (datasheet section 8.10)
+  const uint32_t intervalMs = (4000UL + this->bitRate - 1) / this->bitRate;
   uint8_t randByte = 0x00;
   for(uint8_t i = 0; i < 8; i++) {
+    this->mod->hal->delay(intervalMs);
     randByte |= ((this->mod->SPIreadRegister(RADIOLIB_SI443X_REG_RSSI) & 0x01) << i);
   }
 

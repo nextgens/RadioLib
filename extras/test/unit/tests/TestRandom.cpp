@@ -226,4 +226,15 @@ BOOST_FIXTURE_TEST_CASE(CC1101_Rssi, RssiFixture) {
   BOOST_TEST(hal.transfers.back()[0] == RADIOLIB_CC1101_CMD_IDLE);
 }
 
+BOOST_FIXTURE_TEST_CASE(Si443x_Rssi, RssiFixture) {
+  Si4432 radio(&mod);
+  emulateRssi(0x26);
+  BOOST_TEST(radio.randomByte() == 0);
+  BOOST_TEST(hal.transfers.empty());
+  radio.bitRate = 123;
+  BOOST_TEST(radio.randomByte() == 0x96);
+  checkSpacing(32521);
+  BOOST_TEST(regs[0x07] == RADIOLIB_SI443X_XTAL_ON);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

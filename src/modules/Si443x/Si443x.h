@@ -756,8 +756,8 @@ class Si443x: public PhysicalLayer {
     int16_t setDataShaping(uint8_t sh) override;
 
     /*!
-     \brief Get one truly random byte from RSSI noise.
-     \returns TRNG byte.
+     \brief Collect one byte from RSSI noise.
+     \returns Low bits of eight RSSI samples, or zero if the bit rate is unset.
    */
     uint8_t randomByte() override;
 
