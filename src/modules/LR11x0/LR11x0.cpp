@@ -1231,9 +1231,7 @@ int16_t LR11x0::clearIrqFlags(uint32_t irq) {
 }
 
 uint8_t LR11x0::randomByte() {
-  uint32_t num = 0;
-  (void)getRandomNumber(&num);
-  return((uint8_t)num);
+  return(this->readRandomByte(RADIOLIB_LR11X0_CMD_GET_RANDOM_NUMBER));
 }
 
 int16_t LR11x0::implicitHeader(size_t len) {

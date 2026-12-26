@@ -102,4 +102,44 @@ BOOST_FIXTURE_TEST_CASE(SX126x_Burst, SxFixture) {
   BOOST_TEST(radio.randomByte() == 3);
 }
 
+BOOST_FIXTURE_TEST_CASE(LR_GetRandomNumber, RandomFixture) {
+  LR1110 lr11(&mod);
+  LR2021 lr20(&mod);
+  unsigned int samples = 0;
+  bool fail = false;
+  hal.reply = [&](const uint8_t*, size_t len, uint8_t* in) {
+    in[0] = RADIOLIB_LRXXXX_STAT_1_CMD_OK;
+    if(len > 2) {
+      in[0] = fail ? RADIOLIB_LRXXXX_STAT_1_CMD_PERR : RADIOLIB_LRXXXX_STAT_1_CMD_DAT;
+      const uint8_t sample[] = { 0xC6, 0xFF, 0, uint8_t(++samples) };
+      memcpy(in + len - sizeof(sample), sample, sizeof(sample));
+    }
+  };
+
+  mod.spiConfig.widths[RADIOLIB_MODULE_SPI_WIDTH_STATUS] = Module::BITS_8;
+  BOOST_TEST(lr11.randomByte() == 1);
+  BOOST_REQUIRE_EQUAL(hal.transfers.size(), 2U);
+  BOOST_TEST(hal.transfers[0] == (std::vector<uint8_t>{0x01, 0x20}));
+  BOOST_TEST(hal.transfers[1].size() == 5U);
+
+  mod.spiConfig.widths[RADIOLIB_MODULE_SPI_WIDTH_STATUS] = Module::BITS_16;
+  BOOST_TEST(lr20.randomByte() == 2);
+  BOOST_REQUIRE_EQUAL(hal.transfers.size(), 4U);
+  BOOST_TEST(hal.transfers[2] == (std::vector<uint8_t>{0x01, 0x26}));
+  BOOST_TEST(hal.transfers[3].size() == 6U);
+  for(auto radio : std::vector<PhysicalLayer*>{&lr11, &lr20}) {
+    BOOST_TEST(radio->randomByte() == 0);
+    BOOST_TEST(radio->randomByte() == 0xFF);
+    BOOST_TEST(radio->randomByte() == 0xC6);
+  }
+  BOOST_TEST(hal.transfers.size() == 4U);
+
+  fail = true;
+  BOOST_TEST(lr20.randomByte() == 0);
+  fail = false;
+  BOOST_TEST(lr20.randomByte() == 4);
+  lr20.reset();
+  BOOST_TEST(lr20.randomByte() == 5);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

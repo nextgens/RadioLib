@@ -141,6 +141,8 @@ class LRxxxx: public PhysicalLayer {
     // the only difference is the 16-bit command code - however, having everything in this base class
     // will actually increase the binary size, because of the extra method calls that are needed
     // for that reason, only the methods that are 100% the same are kept here
+    // return the next byte of a four-byte GetRandomNumber response
+    uint8_t readRandomByte(uint16_t cmd);
     int16_t getStatus(uint8_t* stat1, uint8_t* stat2, uint32_t* irq);
     int16_t lrFhssBuildFrame(uint16_t cmd, uint8_t hdrCount, uint8_t cr, uint8_t grid, uint8_t hop, uint8_t bw, uint16_t hopSeq, int8_t devOffset, const uint8_t* payload, size_t len);
     uint8_t roundRampTime(uint32_t rampTimeUs);
@@ -156,6 +158,8 @@ class LRxxxx: public PhysicalLayer {
     static int16_t SPIcheckStatus(Module* mod);
 
   private:
+    uint8_t randomBytes[4] = { 0 };
+    uint8_t randomRemaining = 0;
 };
 
 #endif

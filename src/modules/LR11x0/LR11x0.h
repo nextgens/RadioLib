@@ -557,8 +557,8 @@ class LR11x0: public LRxxxx {
     int16_t clearIrqFlags(uint32_t irq) override;
 
     /*!
-      \brief Get one truly random byte from RSSI noise.
-      \returns TRNG byte.
+      \brief Get one byte from the hardware RNG.
+      \returns Next byte of the four-byte sample, or zero on error.
     */
     uint8_t randomByte() override;
 

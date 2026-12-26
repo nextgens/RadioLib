@@ -691,8 +691,8 @@ class LR2021: public LRxxxx {
     int32_t getFrequencyError();
 
     /*!
-      \brief Get one truly random byte from RSSI noise.
-      \returns TRNG byte.
+      \brief Get one byte from the hardware RNG.
+      \returns Next byte of the four-byte sample, or zero on error.
     */
     uint8_t randomByte() override;
 

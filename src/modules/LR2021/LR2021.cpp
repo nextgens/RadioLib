@@ -1249,9 +1249,7 @@ int32_t LR2021::getFrequencyError() {
 }
 
 uint8_t LR2021::randomByte() {
-  uint32_t num = 0;
-  (void)getRandomNumber(&num);
-  return((uint8_t)num);
+  return(this->readRandomByte(RADIOLIB_LR2021_CMD_GET_RANDOM_NUMBER));
 }
 
 int16_t LR2021::getLoRaRxHeaderInfo(uint8_t* cr, bool* hasCRC){

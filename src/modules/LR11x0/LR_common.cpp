@@ -85,7 +85,21 @@ RadioLibTime_t LRxxxx::calculateRxTimeout(RadioLibTime_t timeoutUs) {
   return(timeout);
 }
 
+uint8_t LRxxxx::readRandomByte(uint16_t cmd) {
+  if(!this->randomRemaining) {
+    if(SPIcommand(cmd, false, this->randomBytes, sizeof(this->randomBytes)) != RADIOLIB_ERR_NONE) {
+      return(0);
+    }
+    this->randomRemaining = sizeof(this->randomBytes);
+  }
+
+  // preserve the low byte first ordering of the original randomByte()
+  return(this->randomBytes[--this->randomRemaining]);
+}
+
 int16_t LRxxxx::reset() {
+  this->randomRemaining = 0;
+
   // run the reset sequence
   this->mod->hal->pinMode(this->mod->getRst(), this->mod->hal->GpioModeOutput);
   this->mod->hal->digitalWrite(this->mod->getRst(), this->mod->hal->GpioLevelLow);
