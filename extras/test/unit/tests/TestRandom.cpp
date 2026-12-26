@@ -32,6 +32,7 @@ class RandomHal : public TestHal {
     }
 
     unsigned long elapsedUs = 0;
+    unsigned long millis() override { return(elapsedUs / 1000); }
     void delay(unsigned long ms) override { elapsedUs += ms * 1000; }
     void delayMicroseconds(unsigned long us) override { elapsedUs += us; }
 };
@@ -250,6 +251,36 @@ BOOST_FIXTURE_TEST_CASE(SX127x_Rssi, RssiFixture) {
   BOOST_TEST(radio.randomByte() == 0x96);
   checkSpacing(1000);
   BOOST_TEST(regs[0x01] == RADIOLIB_SX127X_STANDBY);
+}
+
+BOOST_FIXTURE_TEST_CASE(RF69_Rssi, RssiFixture) {
+  RF69 radio(&mod);
+  emulateRssi(0x24);
+  auto handleRegister = hal.reply;
+  unsigned int starts = 0;
+  bool stalled = false;
+  hal.reply = [&](const uint8_t* out, size_t len, uint8_t* in) {
+    handleRegister(out, len, in);
+    if(out[0] == 0xA3) {
+      BOOST_TEST(out[1] == RADIOLIB_RF69_RSSI_START);
+      starts++;
+    } else if(out[0] == 0x23) {
+      hal.delay(1);
+      if(!stalled) {
+        regs[0x23] = RADIOLIB_RF69_RSSI_DONE;
+      }
+    }
+  };
+
+  BOOST_TEST(radio.randomByte() == 0x96);
+  BOOST_TEST(starts == 8U);
+  checkSpacing(2000);
+  BOOST_TEST(regs[0x01] == RADIOLIB_RF69_STANDBY);
+
+  stalled = true;
+  BOOST_TEST(radio.randomByte() == 0);
+  BOOST_TEST(readings.empty());
+  BOOST_TEST(regs[0x01] == RADIOLIB_RF69_STANDBY);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

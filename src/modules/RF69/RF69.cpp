@@ -971,6 +971,17 @@ uint8_t RF69::randomByte() {
   // read RSSI value 8 times, always keep just the least significant bit
   uint8_t randByte = 0x00;
   for(uint8_t i = 0; i < 8; i++) {
+    // trigger a new measurement and wait for its result before taking the next bit
+    this->mod->SPIwriteRegister(RADIOLIB_RF69_REG_RSSI_CONFIG, RADIOLIB_RF69_RSSI_START);
+    RadioLibTime_t start = this->mod->hal->millis();
+    while(!(this->mod->SPIreadRegister(RADIOLIB_RF69_REG_RSSI_CONFIG) & RADIOLIB_RF69_RSSI_DONE)) {
+      if(this->mod->hal->millis() - start >= 10) {
+        setMode(RADIOLIB_RF69_STANDBY);
+        return(0);
+      }
+      this->mod->hal->yield();
+    }
+
     randByte |= ((this->mod->SPIreadRegister(RADIOLIB_RF69_REG_RSSI_VALUE) & 0x01) << i);
   }
 

@@ -958,8 +958,8 @@ class RF69: public PhysicalLayer {
     int16_t setRSSIThreshold(float dbm);
 
     /*!
-      \brief Get one truly random byte from RSSI noise.
-      \returns TRNG byte.
+      \brief Collect one byte from RSSI noise.
+      \returns Low bits of eight RSSI samples, or zero on timeout.
    */
     uint8_t randomByte() override;
 
