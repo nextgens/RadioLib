@@ -135,8 +135,8 @@ void setup() {
   Serial.print(phy->getRSSI());
   Serial.println(F(" dBm"));
 
-  // and also a true random number generator
-  Serial.print(F("[PHY] Random number between 0 and 100 = "));
+  // supported radios use a hardware RNG or sample receiver noise
+  Serial.print(F("[PHY] Random number from 0 to 99 = "));
   Serial.println(phy->random(100));
 }
 

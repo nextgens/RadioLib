@@ -932,7 +932,7 @@ class PhysicalLayer {
     /*!
       \brief Get a random number in [0, max). Returns zero for non-positive max or after 32 rejected samples.
       \param max The maximum value of the random number (non-inclusive).
-      \returns Random number.
+      \returns Random number, or the lower bound on modules without a random source.
     */
     int32_t random(int32_t max);
 
@@ -940,13 +940,15 @@ class PhysicalLayer {
       \brief Get a random number in [min, max). Returns min if min >= max or after 32 rejected samples.
       \param min The minimum value of the random number (inclusive).
       \param max The maximum value of the random number (non-inclusive).
-      \returns Random number.
+      \returns Random number, or the lower bound on modules without a random source.
     */
     int32_t random(int32_t min, int32_t max);
 
     /*!
       \brief Get a byte from the radio RNG or RSSI noise, depending on the module.
-      \returns Random byte, or zero if unsupported.
+      RSSI sampling depends on the radio configuration and RF environment.
+      SX128x and nRF24 have no random source in RadioLib and always return zero.
+      \returns Random byte. Unsupported modules and failed reads can return zero, which is also a valid sample.
     */
     virtual uint8_t randomByte();
 
