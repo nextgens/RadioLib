@@ -170,4 +170,17 @@ BOOST_AUTO_TEST_CASE(PhysicalLayer_Bounds) {
   BOOST_TEST(radio.pos == radio.bytes.size());
 }
 
+BOOST_AUTO_TEST_CASE(PhysicalLayer_Rejection) {
+  ByteSource radio;
+  radio.bytes = { 0xFF, 0xFF, 0xFF, 0xFF,  0, 0, 0, 7,  0xFF, 0xFF, 0xFF, 0xFF };
+  BOOST_TEST(radio.random(10) == 7);
+  BOOST_TEST(radio.random(256) == 255);
+  BOOST_TEST(radio.pos == radio.bytes.size());
+
+  radio.bytes.assign(32 * 4, 0xFF);
+  radio.pos = 0;
+  BOOST_TEST(radio.random(-10, 0) == -10);
+  BOOST_TEST(radio.pos == radio.bytes.size());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
